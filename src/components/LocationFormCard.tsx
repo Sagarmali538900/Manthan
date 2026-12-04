@@ -265,6 +265,15 @@ export function LocationFormCard({
             <span>No. of Attendees (Location {locDisplayNumber})</span>
           </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="flex flex-col justify-center rounded-xl border border-[#C9A45C] bg-[#711B2B] px-3.5 py-2 text-white">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#E6CA8E]">
+                Total
+              </span>
+              <span className="text-xl font-extrabold tabular-nums">
+                {validation.totalAttendees.toLocaleString("en-IN")}
+              </span>
+            </div>
+
             <div>
               <label
                 htmlFor={`loc-${index}-male`}
@@ -301,7 +310,7 @@ export function LocationFormCard({
                 htmlFor={`loc-${index}-female`}
                 className="mb-1 block text-xs font-semibold text-[#252525]"
               >
-                Female *
+                Women *
               </label>
               <input
                 id={`loc-${index}-female`}
@@ -356,15 +365,6 @@ export function LocationFormCard({
                     : "border-[#DDD3C8] focus:border-[#711B2B] focus:ring-[#711B2B]/15"
                 }`}
               />
-            </div>
-
-            <div className="flex flex-col justify-center rounded-xl border border-[#C9A45C] bg-[#711B2B] px-3.5 py-2 text-white">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#E6CA8E]">
-                Location Total
-              </span>
-              <span className="text-xl font-extrabold tabular-nums">
-                {validation.totalAttendees.toLocaleString("en-IN")}
-              </span>
             </div>
           </div>
         </div>

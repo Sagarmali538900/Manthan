@@ -405,23 +405,20 @@ export async function generateCollageImages(
   ctx.fillStyle = COLORS.goldLight;
   ctx.fillRect(0, 112, COLLAGE_WIDTH, 1.5);
 
-  // Official BJS & Manthan Logos (with fallback to vector emblem if unavailable)
+  // Official BJS Logo (left) & Manthan Logo (top-right corner)
   let titleStartX = 132;
-  if (bjsLogoImg && manthanLogoImg) {
-    drawContainedLogoBadge(ctx, bjsLogoImg, 36, 17, 134, 78, 10, 7);
-    drawContainedLogoBadge(ctx, manthanLogoImg, 182, 17, 90, 78, 8, 5);
-    titleStartX = 292;
-  } else if (bjsLogoImg) {
+  if (bjsLogoImg) {
     drawContainedLogoBadge(ctx, bjsLogoImg, 36, 17, 134, 78, 10, 7);
     titleStartX = 190;
-  } else if (manthanLogoImg) {
-    drawContainedLogoBadge(ctx, manthanLogoImg, 36, 17, 90, 78, 8, 5);
-    titleStartX = 146;
   } else {
     drawBjsEmblem(ctx, 76, 56, 36, serifFamily, sansFamily);
   }
 
-  // Main Title & Subtitle
+  if (manthanLogoImg) {
+    drawContainedLogoBadge(ctx, manthanLogoImg, COLLAGE_WIDTH - 36 - 92, 17, 92, 78, 8, 5);
+  }
+
+  // Main Title & Subtitle (cleanly without "PRAVAKTA DAILY 3-LOCATION REPORT")
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = COLORS.white;
@@ -429,77 +426,8 @@ export async function generateCollageImages(
   ctx.fillText("MANTHAN PROGRAM UPDATE", titleStartX, 54);
 
   ctx.fillStyle = COLORS.goldLight;
-  ctx.font = `600 15px ${sansFamily}`;
-  ctx.fillText(
-    "BHARATIYA JAIN SANGHATANA (BJS)   •   PRAVAKTA DAILY 3-LOCATION REPORT",
-    titleStartX + 2,
-    83
-  );
-
-  // Day Totals Summary Plaque
-  const summaryX = 1236;
-  const summaryY = 21;
-  const summaryW = 382;
-  const summaryH = 70;
-
-  ctx.save();
-  drawRoundedRectPath(ctx, summaryX, summaryY, summaryW, summaryH, 11);
-  ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
-  ctx.fill();
-  ctx.lineWidth = 1.25;
-  ctx.strokeStyle = "rgba(201, 164, 92, 0.7)";
-  ctx.stroke();
-
-  const summaryMidX = summaryX + summaryW / 2;
-  ctx.strokeStyle = "rgba(201, 164, 92, 0.45)";
-  ctx.beginPath();
-  ctx.moveTo(summaryMidX, summaryY + 14);
-  ctx.lineTo(summaryMidX, summaryY + summaryH - 14);
-  ctx.stroke();
-
-  ctx.textAlign = "center";
-  ctx.fillStyle = COLORS.goldLight;
-  ctx.font = `700 11px ${sansFamily}`;
-  ctx.fillText("TOTAL JAIN FAMILIES", summaryX + summaryW * 0.25, summaryY + 24);
-  ctx.fillText("TOTAL ATTENDEES", summaryX + summaryW * 0.75, summaryY + 24);
-
-  ctx.fillStyle = COLORS.white;
-  ctx.font = `700 24px ${sansFamily}`;
-  ctx.fillText(
-    report.totalFamilies.toLocaleString("en-IN"),
-    summaryX + summaryW * 0.25,
-    summaryY + 54
-  );
-  ctx.fillText(
-    report.grandTotalAttendees.toLocaleString("en-IN"),
-    summaryX + summaryW * 0.75,
-    summaryY + 54
-  );
-  ctx.restore();
-
-  // Visit Date Plaque
-  const dateBoxX = 1638;
-  const dateBoxY = 21;
-  const dateBoxW = 246;
-  const dateBoxH = 70;
-
-  ctx.save();
-  drawRoundedRectPath(ctx, dateBoxX, dateBoxY, dateBoxW, dateBoxH, 11);
-  ctx.fillStyle = "rgba(255, 255, 255, 0.11)";
-  ctx.fill();
-  ctx.lineWidth = 1.5;
-  ctx.strokeStyle = COLORS.gold;
-  ctx.stroke();
-
-  ctx.textAlign = "center";
-  ctx.fillStyle = COLORS.goldLight;
-  ctx.font = `700 11px ${sansFamily}`;
-  ctx.fillText("VISIT DATE", dateBoxX + dateBoxW / 2, dateBoxY + 24);
-
-  ctx.fillStyle = COLORS.white;
-  ctx.font = `700 25px ${sansFamily}`;
-  ctx.fillText(report.formattedDate, dateBoxX + dateBoxW / 2, dateBoxY + 54);
-  ctx.restore();
+  ctx.font = `600 16px ${sansFamily}`;
+  ctx.fillText("BHARATIYA JAIN SANGHATANA (BJS)", titleStartX + 2, 83);
 
   // ---------------------------------------------------------------------------
   // SECTION 2 – THREE LOCATION COLUMNS (y: 136..1016)
@@ -694,47 +622,10 @@ export async function generateCollageImages(
     ctx.strokeStyle = COLORS.goldBorder;
     ctx.stroke();
 
-    const demoMetrics = [
-      { label: "Male", val: loc.maleAttendees.toLocaleString("en-IN") },
-      { label: "Female", val: loc.femaleAttendees.toLocaleString("en-IN") },
-      { label: "Youth", val: loc.youthAttendees.toLocaleString("en-IN") },
-    ];
-    const cellW = 136;
-
-    demoMetrics.forEach((m, mIdx) => {
-      const cx = statsX + mIdx * cellW + cellW / 2;
-      if (mIdx > 0) {
-        ctx.strokeStyle = COLORS.cardBorder;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(statsX + mIdx * cellW, statsY + 12);
-        ctx.lineTo(statsX + mIdx * cellW, statsY + statsH - 12);
-        ctx.stroke();
-      }
-      ctx.textAlign = "center";
-      ctx.textBaseline = "alphabetic";
-      ctx.fillStyle = COLORS.mutedText;
-      ctx.font = `600 12px ${sansFamily}`;
-      ctx.fillText(m.label, cx, statsY + 21);
-
-      const fittedNum = fitSingleLineText(
-        ctx,
-        m.val,
-        cellW - 14,
-        23,
-        15,
-        "700",
-        sansFamily
-      );
-      ctx.fillStyle = COLORS.darkText;
-      ctx.font = `700 ${fittedNum.fontSize}px ${sansFamily}`;
-      ctx.fillText(fittedNum.text, cx, statsY + 49);
-    });
-
-    // Prominent Total Cell inside Attendee Strip
-    const totX = statsX + 3 * cellW + 6;
+    // Prominent Total Cell FIRST (Far Left) inside Attendee Strip
+    const totX = statsX + 6;
     const totY = statsY + 5;
-    const totW = statsX + statsW - 6 - totX; // ~152px
+    const totW = 152;
     const totH = statsH - 10; // 52px
 
     drawRoundedRectPath(ctx, totX, totY, totW, totH, 8);
@@ -763,6 +654,45 @@ export async function generateCollageImages(
     ctx.fillStyle = COLORS.white;
     ctx.font = `800 ${fittedTot.fontSize}px ${sansFamily}`;
     ctx.fillText(fittedTot.text, totCx, totY + 44);
+
+    // Male, Women, Youth columns following Total
+    const demoMetrics = [
+      { label: "Male", val: loc.maleAttendees.toLocaleString("en-IN") },
+      { label: "Women", val: loc.femaleAttendees.toLocaleString("en-IN") },
+      { label: "Youth", val: loc.youthAttendees.toLocaleString("en-IN") },
+    ];
+    const demoStartX = totX + totW + 4;
+    const cellW = (statsX + statsW - demoStartX) / 3; // ~136.6px
+
+    demoMetrics.forEach((m, mIdx) => {
+      const cx = demoStartX + mIdx * cellW + cellW / 2;
+      if (mIdx > 0) {
+        ctx.strokeStyle = COLORS.cardBorder;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(demoStartX + mIdx * cellW, statsY + 12);
+        ctx.lineTo(demoStartX + mIdx * cellW, statsY + statsH - 12);
+        ctx.stroke();
+      }
+      ctx.textAlign = "center";
+      ctx.textBaseline = "alphabetic";
+      ctx.fillStyle = COLORS.mutedText;
+      ctx.font = `600 12px ${sansFamily}`;
+      ctx.fillText(m.label, cx, statsY + 21);
+
+      const fittedNum = fitSingleLineText(
+        ctx,
+        m.val,
+        cellW - 14,
+        23,
+        15,
+        "700",
+        sansFamily
+      );
+      ctx.fillStyle = COLORS.darkText;
+      ctx.font = `700 ${fittedNum.fontSize}px ${sansFamily}`;
+      ctx.fillText(fittedNum.text, cx, statsY + 49);
+    });
     ctx.restore();
 
     // Two Large Stacked Photographs (y: 388..1002, each 572 x 300)
@@ -794,11 +724,25 @@ export async function generateCollageImages(
   ctx.font = `700 17px ${sansFamily}`;
   ctx.fillText("BHARATIYA JAIN SANGHATANA", marginX, footerTextY);
 
+  // Centered Visit Date Pill in Footer (moved from top header)
+  const footerDateW = 248;
+  const footerDateH = 34;
+  const footerDateX = (COLLAGE_WIDTH - footerDateW) / 2;
+  const footerDateY = footerY + 10;
+
   ctx.save();
-  ctx.translate(COLLAGE_WIDTH / 2, footerTextY);
-  ctx.rotate(Math.PI / 4);
-  ctx.fillStyle = COLORS.gold;
-  ctx.fillRect(-4.5, -4.5, 9, 9);
+  drawRoundedRectPath(ctx, footerDateX, footerDateY, footerDateW, footerDateH, 8);
+  ctx.fillStyle = "rgba(255, 255, 255, 0.11)";
+  ctx.fill();
+  ctx.lineWidth = 1.25;
+  ctx.strokeStyle = COLORS.gold;
+  ctx.stroke();
+
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = COLORS.white;
+  ctx.font = `700 16px ${sansFamily}`;
+  ctx.fillText(`DATE:  ${report.formattedDate}`, COLLAGE_WIDTH / 2, footerTextY);
   ctx.restore();
 
   ctx.textAlign = "right";
