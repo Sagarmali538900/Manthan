@@ -1,0 +1,57 @@
+import type { TourReportForm } from "@/types/report";
+
+export const INDIAN_STATES_AND_UTS: readonly string[] = [
+  "Andhra Pradesh",
+  "Arunachal Pradesh",
+  "Assam",
+  "Bihar",
+  "Chhattisgarh",
+  "Goa",
+  "Gujarat",
+  "Haryana",
+  "Himachal Pradesh",
+  "Jharkhand",
+  "Karnataka",
+  "Kerala",
+  "Madhya Pradesh",
+  "Maharashtra",
+  "Manipur",
+  "Meghalaya",
+  "Mizoram",
+  "Nagaland",
+  "Odisha",
+  "Punjab",
+  "Rajasthan",
+  "Sikkim",
+  "Tamil Nadu",
+  "Telangana",
+  "Tripura",
+  "Uttar Pradesh",
+  "Uttarakhand",
+  "West Bengal",
+  "Andaman and Nicobar Islands",
+  "Chandigarh",
+  "Dadra and Nagar Haveli and Daman and Diu",
+  "Delhi",
+  "Jammu and Kashmir",
+  "Ladakh",
+  "Lakshadweep",
+  "Puducherry",
+];
+
+export const LOCATION_NUMBER_PRESETS: readonly string[] = [
+  "Location 1",
+  "Location 2",
+  "Location 3",
+];
+
+export const SAMPLE_TOUR_DATA: Omit<TourReportForm, "date"> = {
+  state: "Chhattisgarh",
+  locationName: "Narayanpur",
+  locationNumber: "Location 3",
+  pravaktaName: "Shri Amar Gandhiji",
+  jainFamilies: "67",
+  maleAttendees: "40",
+  femaleAttendees: "55",
+  youthAttendees: "15",
+};
