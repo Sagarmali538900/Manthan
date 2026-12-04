@@ -70,15 +70,16 @@ export function sanitizeFilenameSegment(value: string): string {
 }
 
 /**
- * Builds the canonical export base filename, e.g. MANTHAN_Narayanpur_Chhattisgarh_04-Dec-2026.
+ * Builds the canonical export base filename for a 3-location collage,
+ * e.g. MANTHAN_Dhamtari_Kanker_Narayanpur_04-Dec-2026.
  */
 export function buildCollageBaseFilename(
-  locationName: string,
-  state: string,
+  locationNames: readonly string[],
   isoDate: string
 ): string {
-  const safeLocation = sanitizeFilenameSegment(locationName) || "Location";
-  const safeState = sanitizeFilenameSegment(state) || "State";
+  const safeLocations = locationNames
+    .map((name, idx) => sanitizeFilenameSegment(name).slice(0, 24) || `Loc${idx + 1}`)
+    .join("_");
   const safeDate = formatDateForFilename(isoDate) || "Date";
-  return `MANTHAN_${safeLocation}_${safeState}_${safeDate}`;
+  return `MANTHAN_${safeLocations}_${safeDate}`;
 }

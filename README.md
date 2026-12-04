@@ -1,15 +1,16 @@
 # MANTHAN – Pravakta Tour Collage Generator
 
-A browser-based **MANTHAN Program Update** photo collage generator built for **Bharatiya Jain Sanghatana (BJS)** Pravakta field visits.
+A browser-based **MANTHAN Program Update** 3-location (6-photograph) collage generator built for **Bharatiya Jain Sanghatana (BJS)** Pravakta field visits.
 
 ## Features
 
 - **Zero Storage & Complete Privacy**: Purely in-memory React state and temporary Blob URLs. No `localStorage`, `sessionStorage`, `IndexedDB`, cookies, database, or backend file uploads. Refreshing or closing the browser clears all data immediately.
-- **Two-Section Focused Interface**:
-  1. **Create Report**: Tour date (auto-selected to today in `DD MMM YYYY` format), searchable State dropdown with custom text support, Location Name, Location Number (with quick Location 1 / 2 / 3 presets and custom numbering), Pravakta Name, Number of Jain Families, and auto-calculated Attendees (`Male + Female + Youth = Total`).
-  2. **Collage Preview**: Exact `1920 × 1080` (16:9 landscape) HTML5 Canvas preview with direct PNG and JPG downloads, Regenerate, Edit Details, and Clear Form actions.
-- **Mandatory Two-Photo Layout**: Drag-and-drop or file-browser upload for Photo 1 (Main Event Photograph) and Photo 2 (Secondary Event Photograph), supporting `JPG`, `JPEG`, `PNG`, and `WEBP` at original quality.
-- **Independent Multi-Location Workflow**: Supports back-to-back Location 1, Location 2, Location 3 reports with full memory cleanup and Blob URL revocation on Clear Form.
+- **3 Locations in One Collage (6 Photographs)**:
+  - Shared Visit Date (auto-selected to today in `DD MMM YYYY` format) plus rolled-up Day Total Jain Families and Day Total Attendees.
+  - Independent details per location (State, Location Name, Location Number, Pravakta Name, Jain Families, Male/Female/Youth attendees, and 2 event photographs each).
+- **1920 × 1080 Landscape HTML Canvas Export**:
+  - 3 balanced location columns with 2 large stacked photographs per column (6 total photos).
+  - Direct PNG and JPG downloads with dynamic filenames (`MANTHAN_<Loc1>_<Loc2>_<Loc3>_<DD-MMM-YYYY>.png/.jpg`).
 
 ## Tech Stack
 

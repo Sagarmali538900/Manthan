@@ -1,4 +1,8 @@
-import type { GeneratedCollage, ParsedTourReport, PhotoSlot } from "@/types/report";
+import type {
+  GeneratedCollage,
+  ParsedDailyReport,
+  ThreeLocationPhotos,
+} from "@/types/report";
 import { getExportBaseFilename } from "@/utils/validation";
 
 export const COLLAGE_WIDTH = 1920;
@@ -7,7 +11,6 @@ export const COLLAGE_HEIGHT = 1080;
 const COLORS = {
   maroon: "#711B2B",
   maroonDark: "#591320",
-  maroonLight: "#872336",
   maroonTint: "#F7EEF0",
   gold: "#C9A45C",
   goldLight: "#E6CA8E",
@@ -18,6 +21,7 @@ const COLORS = {
   mutedText: "#6E625D",
   cardBorder: "#E2D8CC",
   hairline: "#EFE9E1",
+  statsBg: "#FAF7F3",
 };
 
 const SANS_FONT =
@@ -50,7 +54,7 @@ function loadImageElement(src: string): Promise<HTMLImageElement> {
           await img.decode();
         }
       } catch {
-        // If decode fails on already loaded image, proceed with onload dimensions.
+        // Proceed with onload image dimensions if decode throws after load
       }
       resolve(img);
     };
@@ -93,121 +97,130 @@ function drawBjsEmblem(
 ) {
   ctx.save();
 
-  // Outer gold ring
   ctx.beginPath();
   ctx.arc(cx, cy, radius, 0, Math.PI * 2);
   ctx.fillStyle = COLORS.maroonDark;
   ctx.fill();
-  ctx.lineWidth = 3.5;
+  ctx.lineWidth = 3;
   ctx.strokeStyle = COLORS.gold;
   ctx.stroke();
 
-  // Inner delicate gold ring
   ctx.beginPath();
-  ctx.arc(cx, cy, radius - 6, 0, Math.PI * 2);
-  ctx.lineWidth = 1.25;
+  ctx.arc(cx, cy, radius - 5, 0, Math.PI * 2);
+  ctx.lineWidth = 1.1;
   ctx.strokeStyle = COLORS.goldLight;
   ctx.stroke();
 
-  // Minimal lotus / heritage crown arc at top
+  // Lotus / heritage crown motif
   ctx.fillStyle = COLORS.goldLight;
   ctx.beginPath();
-  ctx.moveTo(cx, cy - radius + 11);
-  ctx.quadraticCurveTo(cx + 8, cy - radius + 20, cx, cy - radius + 25);
-  ctx.quadraticCurveTo(cx - 8, cy - radius + 20, cx, cy - radius + 11);
+  ctx.moveTo(cx, cy - radius + 9);
+  ctx.quadraticCurveTo(cx + 6.5, cy - radius + 16, cx, cy - radius + 21);
+  ctx.quadraticCurveTo(cx - 6.5, cy - radius + 16, cx, cy - radius + 9);
   ctx.fill();
 
   ctx.beginPath();
-  ctx.moveTo(cx - 13, cy - radius + 16);
-  ctx.quadraticCurveTo(cx - 4, cy - radius + 19, cx - 3, cy - radius + 25);
-  ctx.quadraticCurveTo(cx - 11, cy - radius + 24, cx - 13, cy - radius + 16);
+  ctx.moveTo(cx - 10, cy - radius + 13);
+  ctx.quadraticCurveTo(cx - 3.5, cy - radius + 16, cx - 2.5, cy - radius + 21);
+  ctx.quadraticCurveTo(cx - 9, cy - radius + 20, cx - 10, cy - radius + 13);
   ctx.fill();
 
   ctx.beginPath();
-  ctx.moveTo(cx + 13, cy - radius + 16);
-  ctx.quadraticCurveTo(cx + 4, cy - radius + 19, cx + 3, cy - radius + 25);
-  ctx.quadraticCurveTo(cx + 11, cy - radius + 24, cx + 13, cy - radius + 16);
+  ctx.moveTo(cx + 10, cy - radius + 13);
+  ctx.quadraticCurveTo(cx + 3.5, cy - radius + 16, cx + 2.5, cy - radius + 21);
+  ctx.quadraticCurveTo(cx + 9, cy - radius + 20, cx + 10, cy - radius + 13);
   ctx.fill();
 
-  // BJS monogram
   ctx.fillStyle = COLORS.white;
-  ctx.font = `700 ${Math.round(radius * 0.56)}px ${serifFont}`;
+  ctx.font = `700 ${Math.round(radius * 0.54)}px ${serifFont}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText("BJS", cx, cy + 5);
+  ctx.fillText("BJS", cx, cy + 4);
 
-  // Tiny EST / MANTHAN dot accent
   ctx.fillStyle = COLORS.goldLight;
-  ctx.font = `700 ${Math.round(radius * 0.19)}px ${sansFont}`;
-  ctx.fillText("EST. 1985", cx, cy + radius - 14);
+  ctx.font = `700 ${Math.round(radius * 0.2)}px ${sansFont}`;
+  ctx.fillText("EST. 1985", cx, cy + radius - 11);
 
+  ctx.restore();
+}
+
+function tryLoadLogoImage(src: string): Promise<HTMLImageElement | null> {
+  return loadImageElement(src).catch(() => null);
+}
+
+function drawContainedLogoBadge(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  padX: number,
+  padY: number
+) {
+  ctx.save();
+  drawRoundedRectPath(ctx, x, y, w, h, 11);
+  ctx.fillStyle = COLORS.white;
+  ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = COLORS.gold;
+  ctx.stroke();
+
+  const innerW = w - padX * 2;
+  const innerH = h - padY * 2;
+  const imgW = img.naturalWidth || img.width;
+  const imgH = img.naturalHeight || img.height;
+  if (imgW > 0 && imgH > 0) {
+    const scale = Math.min(innerW / imgW, innerH / imgH);
+    const drawW = imgW * scale;
+    const drawH = imgH * scale;
+    const drawX = x + (w - drawW) / 2;
+    const drawY = y + (h - drawH) / 2;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(img, drawX, drawY, drawW, drawH);
+  }
   ctx.restore();
 }
 
 function drawPinIcon(ctx: CanvasRenderingContext2D, cx: number, cy: number) {
   ctx.save();
   ctx.strokeStyle = COLORS.maroon;
-  ctx.lineWidth = 2.2;
+  ctx.lineWidth = 2;
   ctx.lineJoin = "round";
   ctx.beginPath();
-  ctx.arc(cx, cy - 3, 7.5, Math.PI, 0, false);
-  ctx.bezierCurveTo(cx + 7.5, cy + 3, cx, cy + 10, cx, cy + 10);
-  ctx.bezierCurveTo(cx, cy + 10, cx - 7.5, cy + 3, cx - 7.5, cy - 3);
+  ctx.arc(cx, cy - 2.5, 6.2, Math.PI, 0, false);
+  ctx.bezierCurveTo(cx + 6.2, cy + 2.5, cx, cy + 8.5, cx, cy + 8.5);
+  ctx.bezierCurveTo(cx, cy + 8.5, cx - 6.2, cy + 2.5, cx - 6.2, cy - 2.5);
   ctx.closePath();
   ctx.stroke();
 
   ctx.beginPath();
-  ctx.arc(cx, cy - 3, 2.7, 0, Math.PI * 2);
+  ctx.arc(cx, cy - 2.5, 2.2, 0, Math.PI * 2);
   ctx.fillStyle = COLORS.gold;
   ctx.fill();
-  ctx.restore();
-}
-
-function drawMapFlagIcon(ctx: CanvasRenderingContext2D, cx: number, cy: number) {
-  ctx.save();
-  ctx.strokeStyle = COLORS.maroon;
-  ctx.lineWidth = 2.2;
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-
-  // Compass / State globe-pin
-  ctx.beginPath();
-  ctx.arc(cx, cy, 8.5, 0, Math.PI * 2);
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.moveTo(cx - 8.5, cy);
-  ctx.lineTo(cx + 8.5, cy);
-  ctx.moveTo(cx, cy - 8.5);
-  ctx.lineTo(cx, cy + 8.5);
-  ctx.strokeStyle = COLORS.gold;
-  ctx.lineWidth = 1.6;
-  ctx.stroke();
   ctx.restore();
 }
 
 function drawMicIcon(ctx: CanvasRenderingContext2D, cx: number, cy: number) {
   ctx.save();
   ctx.strokeStyle = COLORS.maroon;
-  ctx.lineWidth = 2.2;
+  ctx.lineWidth = 1.9;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
 
-  // Mic capsule
-  drawRoundedRectPath(ctx, cx - 4, cy - 10, 8, 12, 4);
+  drawRoundedRectPath(ctx, cx - 3.2, cy - 8, 6.4, 9.5, 3.2);
   ctx.stroke();
 
-  // Stand arc
   ctx.beginPath();
-  ctx.arc(cx, cy - 2, 7.5, 0.15 * Math.PI, 0.85 * Math.PI, false);
+  ctx.arc(cx, cy - 1.5, 6, 0.15 * Math.PI, 0.85 * Math.PI, false);
   ctx.stroke();
 
-  // Stem + base
   ctx.beginPath();
-  ctx.moveTo(cx, cy + 5.5);
-  ctx.lineTo(cx, cy + 10);
-  ctx.moveTo(cx - 4.5, cy + 10);
-  ctx.lineTo(cx + 4.5, cy + 10);
+  ctx.moveTo(cx, cy + 4.5);
+  ctx.lineTo(cx, cy + 8);
+  ctx.moveTo(cx - 3.5, cy + 8);
+  ctx.lineTo(cx + 3.5, cy + 8);
   ctx.stroke();
   ctx.restore();
 }
@@ -215,28 +228,26 @@ function drawMicIcon(ctx: CanvasRenderingContext2D, cx: number, cy: number) {
 function drawFamiliesIcon(ctx: CanvasRenderingContext2D, cx: number, cy: number) {
   ctx.save();
   ctx.strokeStyle = COLORS.maroon;
-  ctx.lineWidth = 2.2;
+  ctx.lineWidth = 1.9;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
 
-  // House outline
   ctx.beginPath();
-  ctx.moveTo(cx - 9, cy - 1);
-  ctx.lineTo(cx, cy - 9.5);
-  ctx.lineTo(cx + 9, cy - 1);
-  ctx.moveTo(cx - 6.5, cy + 1);
-  ctx.lineTo(cx - 6.5, cy + 9);
-  ctx.lineTo(cx + 6.5, cy + 9);
-  ctx.lineTo(cx + 6.5, cy + 1);
+  ctx.moveTo(cx - 7.5, cy - 1);
+  ctx.lineTo(cx, cy - 8);
+  ctx.lineTo(cx + 7.5, cy - 1);
+  ctx.moveTo(cx - 5.2, cy + 0.8);
+  ctx.lineTo(cx - 5.2, cy + 7.5);
+  ctx.lineTo(cx + 5.2, cy + 7.5);
+  ctx.lineTo(cx + 5.2, cy + 0.8);
   ctx.stroke();
 
-  // Door
   ctx.strokeStyle = COLORS.gold;
   ctx.beginPath();
-  ctx.moveTo(cx - 2, cy + 9);
-  ctx.lineTo(cx - 2, cy + 3);
-  ctx.lineTo(cx + 2, cy + 3);
-  ctx.lineTo(cx + 2, cy + 9);
+  ctx.moveTo(cx - 1.6, cy + 7.5);
+  ctx.lineTo(cx - 1.6, cy + 2.5);
+  ctx.lineTo(cx + 1.6, cy + 2.5);
+  ctx.lineTo(cx + 1.6, cy + 7.5);
   ctx.stroke();
   ctx.restore();
 }
@@ -271,8 +282,8 @@ function fitSingleLineText(
 }
 
 /**
- * Draws an image using object-fit: cover semantics inside a rounded viewport.
- * Uses a slight upper-third bias (0.35) when cropping taller photos so faces remain visible.
+ * Draws an image with object-fit: cover semantics inside a rounded viewport.
+ * Applies a 0.35 upper-third vertical bias when cropping taller images so faces stay visible.
  */
 function drawCoverImageRounded(
   ctx: CanvasRenderingContext2D,
@@ -296,11 +307,9 @@ function drawCoverImageRounded(
   let sh = imgH;
 
   if (imgRatio > targetRatio) {
-    // Source is wider than target box: crop left/right symmetrically
     sw = imgH * targetRatio;
     sx = (imgW - sw) / 2;
   } else if (imgRatio < targetRatio) {
-    // Source is taller than target box: bias slightly toward upper third to preserve faces
     sh = imgW / targetRatio;
     sy = (imgH - sh) * 0.35;
   }
@@ -313,7 +322,6 @@ function drawCoverImageRounded(
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
 
-  // Subtle inner frame stroke for crisp separation
   ctx.lineWidth = 1.5;
   ctx.strokeStyle = "rgba(113, 27, 43, 0.14)";
   drawRoundedRectPath(ctx, x, y, w, h, radius);
@@ -342,18 +350,28 @@ function canvasToBlob(
 }
 
 export async function generateCollageImages(
-  report: ParsedTourReport,
-  photo1: PhotoSlot,
-  photo2: PhotoSlot
+  report: ParsedDailyReport,
+  photos: ThreeLocationPhotos
 ): Promise<GeneratedCollage> {
-  // Wait for bundled web fonts and both uploaded photos before drawing
   if (typeof document !== "undefined" && document.fonts?.ready) {
     await document.fonts.ready;
   }
 
-  const [img1, img2] = await Promise.all([
-    loadImageElement(photo1.previewUrl),
-    loadImageElement(photo2.previewUrl),
+  const [slotImages, bjsLogoImg, manthanLogoImg] = await Promise.all([
+    Promise.all(
+      photos.map(async ([p1, p2], idx) => {
+        if (!p1 || !p2) {
+          throw new Error(`Location ${idx + 1} is missing one or both photographs.`);
+        }
+        const [img1, img2] = await Promise.all([
+          loadImageElement(p1.previewUrl),
+          loadImageElement(p2.previewUrl),
+        ]);
+        return [img1, img2] as const;
+      })
+    ),
+    tryLoadLogoImage("/logos/bjs-logo.png"),
+    tryLoadLogoImage("/logos/manthan-logo.png"),
   ]);
 
   const { sans, serif } = getResolvedFontFamilies();
@@ -374,44 +392,100 @@ export async function generateCollageImages(
   ctx.fillRect(0, 0, COLLAGE_WIDTH, COLLAGE_HEIGHT);
 
   // ---------------------------------------------------------------------------
-  // SECTION 1 – HEADER (y: 0..154)
+  // SECTION 1 – HEADER (y: 0..117)
   // ---------------------------------------------------------------------------
-  const headerGrad = ctx.createLinearGradient(0, 0, 0, 148);
+  const headerGrad = ctx.createLinearGradient(0, 0, 0, 112);
   headerGrad.addColorStop(0, "#7C1E30");
   headerGrad.addColorStop(1, "#621423");
   ctx.fillStyle = headerGrad;
-  ctx.fillRect(0, 0, COLLAGE_WIDTH, 148);
+  ctx.fillRect(0, 0, COLLAGE_WIDTH, 112);
 
-  // Subtle decorative gold rule at bottom of header
   ctx.fillStyle = COLORS.gold;
-  ctx.fillRect(0, 148, COLLAGE_WIDTH, 6);
+  ctx.fillRect(0, 112, COLLAGE_WIDTH, 5);
   ctx.fillStyle = COLORS.goldLight;
-  ctx.fillRect(0, 148, COLLAGE_WIDTH, 1.5);
+  ctx.fillRect(0, 112, COLLAGE_WIDTH, 1.5);
 
-  // BJS Emblem
-  drawBjsEmblem(ctx, 102, 74, 44, serifFamily, sansFamily);
+  // Official BJS & Manthan Logos (with fallback to vector emblem if unavailable)
+  let titleStartX = 132;
+  if (bjsLogoImg && manthanLogoImg) {
+    drawContainedLogoBadge(ctx, bjsLogoImg, 36, 17, 134, 78, 10, 7);
+    drawContainedLogoBadge(ctx, manthanLogoImg, 182, 17, 90, 78, 8, 5);
+    titleStartX = 292;
+  } else if (bjsLogoImg) {
+    drawContainedLogoBadge(ctx, bjsLogoImg, 36, 17, 134, 78, 10, 7);
+    titleStartX = 190;
+  } else if (manthanLogoImg) {
+    drawContainedLogoBadge(ctx, manthanLogoImg, 36, 17, 90, 78, 8, 5);
+    titleStartX = 146;
+  } else {
+    drawBjsEmblem(ctx, 76, 56, 36, serifFamily, sansFamily);
+  }
 
-  // Main Header Title
+  // Main Title & Subtitle
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = COLORS.white;
-  ctx.font = `700 45px ${serifFamily}`;
-  ctx.fillText("MANTHAN PROGRAM UPDATE", 170, 72);
+  ctx.font = `700 38px ${serifFamily}`;
+  ctx.fillText("MANTHAN PROGRAM UPDATE", titleStartX, 54);
 
-  // Subtitle
   ctx.fillStyle = COLORS.goldLight;
-  ctx.font = `600 17px ${sansFamily}`;
-  ctx.fillText("BHARATIYA JAIN SANGHATANA (BJS)   •   PRAVAKTA FIELD VISIT REPORT", 172, 108);
+  ctx.font = `600 15px ${sansFamily}`;
+  ctx.fillText(
+    "BHARATIYA JAIN SANGHATANA (BJS)   •   PRAVAKTA DAILY 3-LOCATION REPORT",
+    titleStartX + 2,
+    83
+  );
 
-  // Date Plaque on Right
-  const dateBoxX = 1572;
-  const dateBoxY = 31;
-  const dateBoxW = 292;
-  const dateBoxH = 86;
+  // Day Totals Summary Plaque
+  const summaryX = 1236;
+  const summaryY = 21;
+  const summaryW = 382;
+  const summaryH = 70;
 
   ctx.save();
-  drawRoundedRectPath(ctx, dateBoxX, dateBoxY, dateBoxW, dateBoxH, 12);
-  ctx.fillStyle = "rgba(255, 255, 255, 0.09)";
+  drawRoundedRectPath(ctx, summaryX, summaryY, summaryW, summaryH, 11);
+  ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
+  ctx.fill();
+  ctx.lineWidth = 1.25;
+  ctx.strokeStyle = "rgba(201, 164, 92, 0.7)";
+  ctx.stroke();
+
+  const summaryMidX = summaryX + summaryW / 2;
+  ctx.strokeStyle = "rgba(201, 164, 92, 0.45)";
+  ctx.beginPath();
+  ctx.moveTo(summaryMidX, summaryY + 14);
+  ctx.lineTo(summaryMidX, summaryY + summaryH - 14);
+  ctx.stroke();
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = COLORS.goldLight;
+  ctx.font = `700 11px ${sansFamily}`;
+  ctx.fillText("TOTAL JAIN FAMILIES", summaryX + summaryW * 0.25, summaryY + 24);
+  ctx.fillText("TOTAL ATTENDEES", summaryX + summaryW * 0.75, summaryY + 24);
+
+  ctx.fillStyle = COLORS.white;
+  ctx.font = `700 24px ${sansFamily}`;
+  ctx.fillText(
+    report.totalFamilies.toLocaleString("en-IN"),
+    summaryX + summaryW * 0.25,
+    summaryY + 54
+  );
+  ctx.fillText(
+    report.grandTotalAttendees.toLocaleString("en-IN"),
+    summaryX + summaryW * 0.75,
+    summaryY + 54
+  );
+  ctx.restore();
+
+  // Visit Date Plaque
+  const dateBoxX = 1638;
+  const dateBoxY = 21;
+  const dateBoxW = 246;
+  const dateBoxH = 70;
+
+  ctx.save();
+  drawRoundedRectPath(ctx, dateBoxX, dateBoxY, dateBoxW, dateBoxH, 11);
+  ctx.fillStyle = "rgba(255, 255, 255, 0.11)";
   ctx.fill();
   ctx.lineWidth = 1.5;
   ctx.strokeStyle = COLORS.gold;
@@ -419,339 +493,319 @@ export async function generateCollageImages(
 
   ctx.textAlign = "center";
   ctx.fillStyle = COLORS.goldLight;
-  ctx.font = `700 13px ${sansFamily}`;
-  ctx.fillText("VISIT DATE", dateBoxX + dateBoxW / 2, dateBoxY + 28);
+  ctx.font = `700 11px ${sansFamily}`;
+  ctx.fillText("VISIT DATE", dateBoxX + dateBoxW / 2, dateBoxY + 24);
 
   ctx.fillStyle = COLORS.white;
-  ctx.font = `700 30px ${sansFamily}`;
-  ctx.fillText(report.formattedDate, dateBoxX + dateBoxW / 2, dateBoxY + 66);
+  ctx.font = `700 25px ${sansFamily}`;
+  ctx.fillText(report.formattedDate, dateBoxX + dateBoxW / 2, dateBoxY + 54);
   ctx.restore();
 
   // ---------------------------------------------------------------------------
-  // SECTION 2 & 3 – LOCATION INFO & ATTENDEE STATISTICS (y: 178..364)
+  // SECTION 2 – THREE LOCATION COLUMNS (y: 136..1016)
   // ---------------------------------------------------------------------------
-  const marginX = 56;
-  const bandY = 178;
-  const bandH = 186;
+  const marginX = 36;
+  const colGap = 24;
+  const colW = (COLLAGE_WIDTH - marginX * 2 - colGap * 2) / 3; // 600px
+  const colY = 136;
+  const colH = 880;
 
-  // SECTION 2 – Location Information Card (Left: 1054px)
-  const infoX = marginX;
-  const infoW = 1054;
+  report.locations.forEach((loc, idx) => {
+    const x = marginX + idx * (colW + colGap);
+    const [img1, img2] = slotImages[idx];
 
-  ctx.save();
-  ctx.shadowColor = "rgba(37, 37, 37, 0.07)";
-  ctx.shadowBlur = 18;
-  ctx.shadowOffsetY = 5;
-  drawRoundedRectPath(ctx, infoX, bandY, infoW, bandH, 16);
-  ctx.fillStyle = COLORS.white;
-  ctx.fill();
-  ctx.restore();
+    // Column Card Container
+    ctx.save();
+    ctx.shadowColor = "rgba(37, 37, 37, 0.08)";
+    ctx.shadowBlur = 18;
+    ctx.shadowOffsetY = 5;
+    drawRoundedRectPath(ctx, x, colY, colW, colH, 16);
+    ctx.fillStyle = COLORS.white;
+    ctx.fill();
+    ctx.restore();
 
-  // Card border + Maroon left accent strip
-  ctx.save();
-  drawRoundedRectPath(ctx, infoX, bandY, infoW, bandH, 16);
-  ctx.clip();
-  ctx.fillStyle = COLORS.maroon;
-  ctx.fillRect(infoX, bandY, 8, bandH);
-  ctx.restore();
-
-  ctx.save();
-  drawRoundedRectPath(ctx, infoX, bandY, infoW, bandH, 16);
-  ctx.lineWidth = 1.5;
-  ctx.strokeStyle = COLORS.cardBorder;
-  ctx.stroke();
-  ctx.restore();
-
-  // Internal 2x2 grid hairlines
-  const gridMidX = infoX + 528;
-  const gridMidY = bandY + bandH / 2;
-  ctx.strokeStyle = COLORS.hairline;
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(gridMidX, bandY + 20);
-  ctx.lineTo(gridMidX, bandY + bandH - 20);
-  ctx.moveTo(infoX + 32, gridMidY);
-  ctx.lineTo(infoX + infoW - 24, gridMidY);
-  ctx.stroke();
-
-  const infoItems: Array<{
-    x: number;
-    y: number;
-    maxTextW: number;
-    label: string;
-    value: string;
-    drawIcon: (c: CanvasRenderingContext2D, ix: number, iy: number) => void;
-  }> = [
-    {
-      x: infoX + 34,
-      y: bandY + 18,
-      maxTextW: 416,
-      label: "Location:",
-      value: report.locationName,
-      drawIcon: drawPinIcon,
-    },
-    {
-      x: gridMidX + 26,
-      y: bandY + 18,
-      maxTextW: 418,
-      label: `${report.state}:`,
-      value: report.locationNumber,
-      drawIcon: drawMapFlagIcon,
-    },
-    {
-      x: infoX + 34,
-      y: gridMidY + 14,
-      maxTextW: 416,
-      label: "Pravakta:",
-      value: report.pravaktaName,
-      drawIcon: drawMicIcon,
-    },
-    {
-      x: gridMidX + 26,
-      y: gridMidY + 14,
-      maxTextW: 418,
-      label: "No. of Jain Families:",
-      value: report.jainFamilies.toLocaleString("en-IN"),
-      drawIcon: drawFamiliesIcon,
-    },
-  ];
-
-  for (const item of infoItems) {
-    const badgeCx = item.x + 22;
-    const badgeCy = item.y + 30;
+    // Column Top Maroon Banner (y: 136..182)
+    ctx.save();
+    drawRoundedRectPath(ctx, x, colY, colW, colH, 16);
+    ctx.clip();
+    ctx.fillStyle = COLORS.maroon;
+    ctx.fillRect(x, colY, colW, 46);
+    ctx.fillStyle = COLORS.gold;
+    ctx.fillRect(x, colY + 46, colW, 2.5);
+    ctx.restore();
 
     ctx.save();
-    ctx.beginPath();
-    ctx.arc(badgeCx, badgeCy, 20, 0, Math.PI * 2);
-    ctx.fillStyle = COLORS.maroonTint;
-    ctx.fill();
-    item.drawIcon(ctx, badgeCx, badgeCy);
+    drawRoundedRectPath(ctx, x, colY, colW, colH, 16);
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = COLORS.cardBorder;
+    ctx.stroke();
+    ctx.restore();
 
-    const textX = item.x + 54;
+    // Banner Text: Location Number (left) & State (right)
+    ctx.textBaseline = "middle";
     ctx.textAlign = "left";
-    ctx.textBaseline = "alphabetic";
-
-    const fittedLabel = fitSingleLineText(
+    const fittedLocNum = fitSingleLineText(
       ctx,
-      item.label,
-      item.maxTextW,
+      loc.locationNumber.toUpperCase(),
+      240,
       15,
       12,
-      "600",
+      "800",
       sansFamily
     );
-    ctx.fillStyle = COLORS.mutedText;
-    ctx.font = `600 ${fittedLabel.fontSize}px ${sansFamily}`;
-    ctx.fillText(fittedLabel.text, textX, item.y + 22);
+    ctx.fillStyle = COLORS.goldLight;
+    ctx.font = `800 ${fittedLocNum.fontSize}px ${sansFamily}`;
+    ctx.fillText(fittedLocNum.text, x + 18, colY + 23);
 
-    const fittedValue = fitSingleLineText(
+    ctx.textAlign = "right";
+    const fittedState = fitSingleLineText(
       ctx,
-      item.value,
-      item.maxTextW,
-      25,
+      loc.state,
+      300,
+      15,
+      12,
+      "700",
+      sansFamily
+    );
+    ctx.fillStyle = COLORS.white;
+    ctx.font = `700 ${fittedState.fontSize}px ${sansFamily}`;
+    ctx.fillText(fittedState.text, x + colW - 18, colY + 23);
+
+    // Location Details Block (y: 184..310)
+    const innerPad = 16;
+    const row1Y = colY + 60; // 196
+
+    // Pin Icon + Location Name
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x + innerPad + 16, row1Y + 18, 16, 0, Math.PI * 2);
+    ctx.fillStyle = COLORS.maroonTint;
+    ctx.fill();
+    drawPinIcon(ctx, x + innerPad + 16, row1Y + 18);
+
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = COLORS.mutedText;
+    ctx.font = `600 12px ${sansFamily}`;
+    ctx.fillText("Location", x + innerPad + 42, row1Y + 13);
+
+    const fittedLocName = fitSingleLineText(
+      ctx,
+      loc.locationName,
+      colW - innerPad * 2 - 44,
+      23,
       16,
       "700",
       sansFamily
     );
     ctx.fillStyle = COLORS.darkText;
-    ctx.font = `700 ${fittedValue.fontSize}px ${sansFamily}`;
-    ctx.fillText(fittedValue.text, textX, item.y + 52);
+    ctx.font = `700 ${fittedLocName.fontSize}px ${sansFamily}`;
+    ctx.fillText(fittedLocName.text, x + innerPad + 42, row1Y + 38);
     ctx.restore();
-  }
 
-  // SECTION 3 – Attendee Statistics Card (Right: 730px)
-  const statsX = infoX + infoW + 24;
-  const statsW = COLLAGE_WIDTH - marginX - statsX; // 730px
+    // Subtle divider between row 1 and row 2
+    ctx.strokeStyle = COLORS.hairline;
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    ctx.moveTo(x + innerPad, colY + 112);
+    ctx.lineTo(x + colW - innerPad, colY + 112);
+    ctx.stroke();
 
-  ctx.save();
-  ctx.shadowColor = "rgba(37, 37, 37, 0.07)";
-  ctx.shadowBlur = 18;
-  ctx.shadowOffsetY = 5;
-  drawRoundedRectPath(ctx, statsX, bandY, statsW, bandH, 16);
-  ctx.fillStyle = COLORS.white;
-  ctx.fill();
-  ctx.restore();
+    // Row 2: Pravakta (left) & Jain Families (right)
+    const row2Y = colY + 122; // 258
+    const famSplitX = x + 386;
 
-  // Header strip inside Attendee card
-  ctx.save();
-  drawRoundedRectPath(ctx, statsX, bandY, statsW, bandH, 16);
-  ctx.clip();
-  ctx.fillStyle = COLORS.maroon;
-  ctx.fillRect(statsX, bandY, statsW, 44);
-  ctx.fillStyle = COLORS.gold;
-  ctx.fillRect(statsX, bandY + 44, statsW, 2);
-  ctx.restore();
+    // Pravakta
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x + innerPad + 16, row2Y + 20, 16, 0, Math.PI * 2);
+    ctx.fillStyle = COLORS.maroonTint;
+    ctx.fill();
+    drawMicIcon(ctx, x + innerPad + 16, row2Y + 20);
 
-  ctx.save();
-  drawRoundedRectPath(ctx, statsX, bandY, statsW, bandH, 16);
-  ctx.lineWidth = 1.5;
-  ctx.strokeStyle = COLORS.goldBorder;
-  ctx.stroke();
-  ctx.restore();
-
-  ctx.textAlign = "left";
-  ctx.textBaseline = "middle";
-  ctx.fillStyle = COLORS.goldLight;
-  ctx.font = `700 16px ${sansFamily}`;
-  ctx.fillText("NO. OF ATTENDEES", statsX + 24, bandY + 22);
-
-  ctx.textAlign = "right";
-  ctx.fillStyle = "rgba(255,255,255,0.78)";
-  ctx.font = `600 13px ${sansFamily}`;
-  ctx.fillText("PARTICIPATION SUMMARY", statsX + statsW - 24, bandY + 22);
-
-  // 3 demographic columns + 1 prominent Total box
-  const metricTopY = bandY + 46;
-  const metricH = bandH - 46; // 140px
-  const demoCols = [
-    { label: "Male", value: report.maleAttendees.toLocaleString("en-IN") },
-    { label: "Female", value: report.femaleAttendees.toLocaleString("en-IN") },
-    { label: "Youth", value: report.youthAttendees.toLocaleString("en-IN") },
-  ];
-
-  const colW = 162;
-  demoCols.forEach((col, idx) => {
-    const cx = statsX + idx * colW + colW / 2;
-
-    if (idx > 0) {
-      ctx.strokeStyle = COLORS.hairline;
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(statsX + idx * colW, metricTopY + 22);
-      ctx.lineTo(statsX + idx * colW, bandY + bandH - 22);
-      ctx.stroke();
-    }
-
-    ctx.textAlign = "center";
+    ctx.textAlign = "left";
     ctx.textBaseline = "alphabetic";
     ctx.fillStyle = COLORS.mutedText;
-    ctx.font = `600 16px ${sansFamily}`;
-    ctx.fillText(col.label, cx, metricTopY + 44);
+    ctx.font = `600 12px ${sansFamily}`;
+    ctx.fillText("Pravakta", x + innerPad + 42, row2Y + 14);
 
-    const fittedNum = fitSingleLineText(
+    const fittedPravakta = fitSingleLineText(
       ctx,
-      col.value,
-      colW - 22,
-      44,
-      24,
+      loc.pravaktaName,
+      famSplitX - (x + innerPad + 42) - 12,
+      17,
+      13,
       "700",
       sansFamily
     );
     ctx.fillStyle = COLORS.darkText;
-    ctx.font = `700 ${fittedNum.fontSize}px ${sansFamily}`;
-    ctx.fillText(fittedNum.text, cx, metricTopY + 100);
-  });
-
-  // Prominent TOTAL Box
-  const totalBoxX = statsX + 3 * colW + 14;
-  const totalBoxY = metricTopY + 16;
-  const totalBoxW = statsX + statsW - 18 - totalBoxX; // ~212px
-  const totalBoxH = metricH - 32; // 108px
-
-  ctx.save();
-  drawRoundedRectPath(ctx, totalBoxX, totalBoxY, totalBoxW, totalBoxH, 12);
-  ctx.fillStyle = COLORS.maroon;
-  ctx.fill();
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = COLORS.gold;
-  ctx.stroke();
-
-  const totalCenterX = totalBoxX + totalBoxW / 2;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "alphabetic";
-  ctx.fillStyle = COLORS.goldLight;
-  ctx.font = `700 15px ${sansFamily}`;
-  ctx.fillText("TOTAL", totalCenterX, totalBoxY + 34);
-
-  const totalStr = report.totalAttendees.toLocaleString("en-IN");
-  const fittedTotal = fitSingleLineText(
-    ctx,
-    totalStr,
-    totalBoxW - 24,
-    50,
-    26,
-    "800",
-    sansFamily
-  );
-  ctx.fillStyle = COLORS.white;
-  ctx.font = `800 ${fittedTotal.fontSize}px ${sansFamily}`;
-  ctx.fillText(fittedTotal.text, totalCenterX, totalBoxY + 86);
-  ctx.restore();
-
-  // ---------------------------------------------------------------------------
-  // SECTION 4 – TWO PHOTOGRAPHS (y: 388..990)
-  // ---------------------------------------------------------------------------
-  const photoRowY = 388;
-  const photoRowH = 602;
-  const photoGap = 28;
-  const frameW = (COLLAGE_WIDTH - marginX * 2 - photoGap) / 2; // 890px
-  const matPad = 10;
-
-  const frames = [
-    { x: marginX, img: img1 },
-    { x: marginX + frameW + photoGap, img: img2 },
-  ];
-
-  for (const frame of frames) {
-    ctx.save();
-    ctx.shadowColor = "rgba(37, 37, 37, 0.10)";
-    ctx.shadowBlur = 22;
-    ctx.shadowOffsetY = 6;
-    drawRoundedRectPath(ctx, frame.x, photoRowY, frameW, photoRowH, 18);
-    ctx.fillStyle = COLORS.white;
-    ctx.fill();
+    ctx.font = `700 ${fittedPravakta.fontSize}px ${sansFamily}`;
+    ctx.fillText(fittedPravakta.text, x + innerPad + 42, row2Y + 37);
     ctx.restore();
 
+    // Vertical hairline before Families
+    ctx.strokeStyle = COLORS.hairline;
+    ctx.beginPath();
+    ctx.moveTo(famSplitX, row2Y + 2);
+    ctx.lineTo(famSplitX, row2Y + 42);
+    ctx.stroke();
+
+    // Jain Families
     ctx.save();
-    drawRoundedRectPath(ctx, frame.x, photoRowY, frameW, photoRowH, 18);
-    ctx.lineWidth = 1.5;
+    const famIconCx = famSplitX + 26;
+    ctx.beginPath();
+    ctx.arc(famIconCx, row2Y + 20, 16, 0, Math.PI * 2);
+    ctx.fillStyle = COLORS.maroonTint;
+    ctx.fill();
+    drawFamiliesIcon(ctx, famIconCx, row2Y + 20);
+
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = COLORS.mutedText;
+    ctx.font = `600 12px ${sansFamily}`;
+    ctx.fillText("Jain Families", famIconCx + 24, row2Y + 14);
+
+    const famValStr = loc.jainFamilies.toLocaleString("en-IN");
+    const fittedFam = fitSingleLineText(
+      ctx,
+      famValStr,
+      x + colW - innerPad - (famIconCx + 24),
+      20,
+      15,
+      "800",
+      sansFamily
+    );
+    ctx.fillStyle = COLORS.maroon;
+    ctx.font = `800 ${fittedFam.fontSize}px ${sansFamily}`;
+    ctx.fillText(fittedFam.text, famIconCx + 24, row2Y + 38);
+    ctx.restore();
+
+    // Attendee Statistics Strip (y: 312..374)
+    const statsX = x + 14;
+    const statsY = colY + 176; // 312
+    const statsW = colW - 28; // 572
+    const statsH = 62;
+
+    ctx.save();
+    drawRoundedRectPath(ctx, statsX, statsY, statsW, statsH, 10);
+    ctx.fillStyle = COLORS.statsBg;
+    ctx.fill();
+    ctx.lineWidth = 1.25;
     ctx.strokeStyle = COLORS.goldBorder;
     ctx.stroke();
+
+    const demoMetrics = [
+      { label: "Male", val: loc.maleAttendees.toLocaleString("en-IN") },
+      { label: "Female", val: loc.femaleAttendees.toLocaleString("en-IN") },
+      { label: "Youth", val: loc.youthAttendees.toLocaleString("en-IN") },
+    ];
+    const cellW = 136;
+
+    demoMetrics.forEach((m, mIdx) => {
+      const cx = statsX + mIdx * cellW + cellW / 2;
+      if (mIdx > 0) {
+        ctx.strokeStyle = COLORS.cardBorder;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(statsX + mIdx * cellW, statsY + 12);
+        ctx.lineTo(statsX + mIdx * cellW, statsY + statsH - 12);
+        ctx.stroke();
+      }
+      ctx.textAlign = "center";
+      ctx.textBaseline = "alphabetic";
+      ctx.fillStyle = COLORS.mutedText;
+      ctx.font = `600 12px ${sansFamily}`;
+      ctx.fillText(m.label, cx, statsY + 21);
+
+      const fittedNum = fitSingleLineText(
+        ctx,
+        m.val,
+        cellW - 14,
+        23,
+        15,
+        "700",
+        sansFamily
+      );
+      ctx.fillStyle = COLORS.darkText;
+      ctx.font = `700 ${fittedNum.fontSize}px ${sansFamily}`;
+      ctx.fillText(fittedNum.text, cx, statsY + 49);
+    });
+
+    // Prominent Total Cell inside Attendee Strip
+    const totX = statsX + 3 * cellW + 6;
+    const totY = statsY + 5;
+    const totW = statsX + statsW - 6 - totX; // ~152px
+    const totH = statsH - 10; // 52px
+
+    drawRoundedRectPath(ctx, totX, totY, totW, totH, 8);
+    ctx.fillStyle = COLORS.maroon;
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = COLORS.gold;
+    ctx.stroke();
+
+    const totCx = totX + totW / 2;
+    ctx.textAlign = "center";
+    ctx.fillStyle = COLORS.goldLight;
+    ctx.font = `700 11px ${sansFamily}`;
+    ctx.fillText("TOTAL", totCx, totY + 18);
+
+    const totStr = loc.totalAttendees.toLocaleString("en-IN");
+    const fittedTot = fitSingleLineText(
+      ctx,
+      totStr,
+      totW - 14,
+      25,
+      16,
+      "800",
+      sansFamily
+    );
+    ctx.fillStyle = COLORS.white;
+    ctx.font = `800 ${fittedTot.fontSize}px ${sansFamily}`;
+    ctx.fillText(fittedTot.text, totCx, totY + 44);
     ctx.restore();
 
-    drawCoverImageRounded(
-      ctx,
-      frame.img,
-      frame.x + matPad,
-      photoRowY + matPad,
-      frameW - matPad * 2,
-      photoRowH - matPad * 2,
-      12
-    );
-  }
+    // Two Large Stacked Photographs (y: 388..1002, each 572 x 300)
+    const photoX = x + 14;
+    const photoW = colW - 28; // 572
+    const photoH = 300;
+    const photo1Y = colY + 252; // 388
+    const photo2Y = photo1Y + photoH + 14; // 702
+
+    drawCoverImageRounded(ctx, img1, photoX, photo1Y, photoW, photoH, 12);
+    drawCoverImageRounded(ctx, img2, photoX, photo2Y, photoW, photoH, 12);
+  });
 
   // ---------------------------------------------------------------------------
-  // SECTION 5 – FOOTER (y: 1012..1080)
+  // SECTION 5 – FOOTER (y: 1030..1080)
   // ---------------------------------------------------------------------------
-  const footerY = 1012;
+  const footerY = 1030;
   ctx.fillStyle = COLORS.gold;
   ctx.fillRect(0, footerY, COLLAGE_WIDTH, 3);
 
   ctx.fillStyle = COLORS.maroon;
   ctx.fillRect(0, footerY + 3, COLLAGE_WIDTH, COLLAGE_HEIGHT - (footerY + 3));
 
-  const footerTextY = footerY + 37;
+  const footerTextY = footerY + 27;
   ctx.textBaseline = "middle";
 
   ctx.textAlign = "left";
   ctx.fillStyle = COLORS.white;
-  ctx.font = `700 20px ${sansFamily}`;
+  ctx.font = `700 17px ${sansFamily}`;
   ctx.fillText("BHARATIYA JAIN SANGHATANA", marginX, footerTextY);
 
-  // Subtle centered gold diamond ornament
   ctx.save();
   ctx.translate(COLLAGE_WIDTH / 2, footerTextY);
   ctx.rotate(Math.PI / 4);
   ctx.fillStyle = COLORS.gold;
-  ctx.fillRect(-5, -5, 10, 10);
+  ctx.fillRect(-4.5, -4.5, 9, 9);
   ctx.restore();
 
   ctx.textAlign = "right";
   ctx.fillStyle = COLORS.goldLight;
-  ctx.font = `700 20px ${sansFamily}`;
+  ctx.font = `700 17px ${sansFamily}`;
   ctx.fillText("MANTHAN PROGRAM", COLLAGE_WIDTH - marginX, footerTextY);
 
-  // Encode exact 1920x1080 PNG and high-quality JPG blobs
   const [pngBlob, jpgBlob] = await Promise.all([
     canvasToBlob(canvas, "image/png"),
     canvasToBlob(canvas, "image/jpeg", 0.94),
@@ -778,7 +832,6 @@ export function triggerBlobDownload(blob: Blob, filename: string): void {
   document.body.appendChild(anchor);
   anchor.click();
   document.body.removeChild(anchor);
-  // Delay revocation slightly so browser initiates download cleanly
   window.setTimeout(() => {
     URL.revokeObjectURL(url);
   }, 1500);

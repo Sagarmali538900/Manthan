@@ -10,11 +10,11 @@ import {
   RefreshCw,
   RotateCcw,
 } from "lucide-react";
-import type { GeneratedCollage, ParsedTourReport } from "@/types/report";
+import type { GeneratedCollage, ParsedDailyReport } from "@/types/report";
 
 interface CollagePreviewSectionProps {
   collage: GeneratedCollage | null;
-  report: ParsedTourReport | null;
+  report: ParsedDailyReport | null;
   isGenerating: boolean;
   onRegenerate: () => void;
   onEditDetails: () => void;
@@ -43,7 +43,7 @@ export function CollagePreviewSection({
           No Collage Generated Yet
         </h2>
         <p className="mt-1.5 max-w-md text-sm text-[#6E625D]">
-          Complete the tour details and upload exactly two photographs in Create Report, then click{" "}
+          Complete all 3 locations and upload 6 photographs in Create Report, then click{" "}
           <span className="font-semibold text-[#711B2B]">
             GENERATE MANTHAN REPORT
           </span>
@@ -61,6 +61,10 @@ export function CollagePreviewSection({
     );
   }
 
+  const locationSummary = report.locations
+    .map((loc) => loc.locationName)
+    .join(" • ");
+
   return (
     <div className="space-y-6">
       {/* Preview Action Header */}
@@ -72,14 +76,22 @@ export function CollagePreviewSection({
               Ready for Export
             </span>
             <span className="rounded-full bg-[#FAF6ED] px-3 py-1 text-xs font-semibold text-[#711B2B] ring-1 ring-[#C9A45C]/50">
-              {collage.width} × {collage.height} px • 16:9 Landscape
+              {collage.width} × {collage.height} px • 16:9 • 3 Locations (6 Photos)
             </span>
           </div>
           <h2 className="text-lg font-bold text-[#252525]">
-            {report.locationName}, {report.state} ({report.locationNumber})
+            {locationSummary}
           </h2>
           <p className="text-xs text-[#6E625D]">
-            Filename base:{" "}
+            {report.formattedDate} • Total Jain Families:{" "}
+            <span className="font-semibold text-[#252525]">
+              {report.totalFamilies.toLocaleString("en-IN")}
+            </span>{" "}
+            • Total Attendees:{" "}
+            <span className="font-semibold text-[#252525]">
+              {report.grandTotalAttendees.toLocaleString("en-IN")}
+            </span>{" "}
+            • File:{" "}
             <code className="rounded bg-[#F7F5F3] px-1.5 py-0.5 font-mono text-[#252525]">
               {collage.baseFilename}
             </code>
@@ -138,7 +150,7 @@ export function CollagePreviewSection({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={collage.previewUrl}
-            alt={`MANTHAN Program Update collage for ${report.locationName}, ${report.state}`}
+            alt={`MANTHAN Program Update 3-location collage for ${locationSummary}`}
             width={1920}
             height={1080}
             className="block h-auto w-full select-none"
@@ -149,7 +161,7 @@ export function CollagePreviewSection({
             Exact 1920 × 1080 HTML Canvas output shown above. Downloaded PNG and JPG files match this preview pixel-for-pixel.
           </span>
           <span className="font-semibold text-[#711B2B]">
-            Ready for next location? Click &ldquo;Clear Form&rdquo; after downloading.
+            Ready for a new day&apos;s collage? Click &ldquo;Clear Form&rdquo; after downloading.
           </span>
         </div>
       </div>

@@ -1,4 +1,4 @@
-import type { TourReportForm } from "@/types/report";
+import type { ThreeLocationForms } from "@/types/report";
 
 export const INDIAN_STATES_AND_UTS: readonly string[] = [
   "Andhra Pradesh",
@@ -45,13 +45,35 @@ export const LOCATION_NUMBER_PRESETS: readonly string[] = [
   "Location 3",
 ];
 
-export const SAMPLE_TOUR_DATA: Omit<TourReportForm, "date"> = {
-  state: "Chhattisgarh",
-  locationName: "Narayanpur",
-  locationNumber: "Location 3",
-  pravaktaName: "Shri Amar Gandhiji",
-  jainFamilies: "67",
-  maleAttendees: "40",
-  femaleAttendees: "55",
-  youthAttendees: "15",
-};
+export const SAMPLE_THREE_LOCATIONS: ThreeLocationForms = [
+  {
+    state: "Chhattisgarh",
+    locationName: "Dhamtari",
+    locationNumber: "Location 1",
+    pravaktaName: "Shri Amar Gandhiji",
+    jainFamilies: "48",
+    maleAttendees: "32",
+    femaleAttendees: "44",
+    youthAttendees: "14",
+  },
+  {
+    state: "Chhattisgarh",
+    locationName: "Kanker",
+    locationNumber: "Location 2",
+    pravaktaName: "Shri Rajeshwari Jain",
+    jainFamilies: "54",
+    maleAttendees: "36",
+    femaleAttendees: "49",
+    youthAttendees: "15",
+  },
+  {
+    state: "Chhattisgarh",
+    locationName: "Narayanpur",
+    locationNumber: "Location 3",
+    pravaktaName: "Shri Amar Gandhiji",
+    jainFamilies: "67",
+    maleAttendees: "40",
+    femaleAttendees: "55",
+    youthAttendees: "15",
+  },
+];
