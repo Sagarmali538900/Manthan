@@ -501,34 +501,35 @@ export async function generateCollageImages(
 
     // Location Details Block (y: 184..310)
     const innerPad = 16;
-    const row1Y = colY + 60; // 196
+    const row1Y = colY + 58; // 194
 
-    // Pin Icon + Location Name
+    // Pin Icon + 1st State Name, then Location Name (Larger Focus Typography)
     ctx.save();
     ctx.beginPath();
-    ctx.arc(x + innerPad + 16, row1Y + 18, 16, 0, Math.PI * 2);
+    ctx.arc(x + innerPad + 17, row1Y + 21, 17, 0, Math.PI * 2);
     ctx.fillStyle = COLORS.maroonTint;
     ctx.fill();
-    drawPinIcon(ctx, x + innerPad + 16, row1Y + 18);
+    drawPinIcon(ctx, x + innerPad + 17, row1Y + 21);
 
     ctx.textAlign = "left";
     ctx.textBaseline = "alphabetic";
     ctx.fillStyle = COLORS.mutedText;
-    ctx.font = `600 12px ${sansFamily}`;
-    ctx.fillText("Location", x + innerPad + 42, row1Y + 13);
+    ctx.font = `700 12px ${sansFamily}`;
+    ctx.fillText("State  •  Location", x + innerPad + 44, row1Y + 12);
 
-    const fittedLocName = fitSingleLineText(
+    const stateAndLocation = `${loc.state}  •  ${loc.locationName}`;
+    const fittedStateLoc = fitSingleLineText(
       ctx,
-      loc.locationName,
-      colW - innerPad * 2 - 44,
-      23,
-      16,
-      "700",
+      stateAndLocation,
+      colW - innerPad * 2 - 46,
+      26,
+      17,
+      "800",
       sansFamily
     );
     ctx.fillStyle = COLORS.darkText;
-    ctx.font = `700 ${fittedLocName.fontSize}px ${sansFamily}`;
-    ctx.fillText(fittedLocName.text, x + innerPad + 42, row1Y + 38);
+    ctx.font = `800 ${fittedStateLoc.fontSize}px ${sansFamily}`;
+    ctx.fillText(fittedStateLoc.text, x + innerPad + 44, row1Y + 41);
     ctx.restore();
 
     // Subtle divider between row 1 and row 2
@@ -540,8 +541,8 @@ export async function generateCollageImages(
     ctx.stroke();
 
     // Row 2: Pravakta (left) & Jain Families (right)
-    const row2Y = colY + 122; // 258
-    const famSplitX = x + 386;
+    const row2Y = colY + 121; // 257
+    const famSplitX = x + 382;
 
     // Pravakta
     ctx.save();
@@ -561,14 +562,14 @@ export async function generateCollageImages(
       ctx,
       loc.pravaktaName,
       famSplitX - (x + innerPad + 42) - 12,
-      17,
-      13,
+      19,
+      14,
       "700",
       sansFamily
     );
     ctx.fillStyle = COLORS.darkText;
     ctx.font = `700 ${fittedPravakta.fontSize}px ${sansFamily}`;
-    ctx.fillText(fittedPravakta.text, x + innerPad + 42, row2Y + 37);
+    ctx.fillText(fittedPravakta.text, x + innerPad + 42, row2Y + 39);
     ctx.restore();
 
     // Vertical hairline before Families
@@ -598,14 +599,14 @@ export async function generateCollageImages(
       ctx,
       famValStr,
       x + colW - innerPad - (famIconCx + 24),
-      20,
+      22,
       15,
       "800",
       sansFamily
     );
     ctx.fillStyle = COLORS.maroon;
     ctx.font = `800 ${fittedFam.fontSize}px ${sansFamily}`;
-    ctx.fillText(fittedFam.text, famIconCx + 24, row2Y + 38);
+    ctx.fillText(fittedFam.text, famIconCx + 24, row2Y + 39);
     ctx.restore();
 
     // Attendee Statistics Strip (y: 312..374)
@@ -637,9 +638,10 @@ export async function generateCollageImages(
 
     const totCx = totX + totW / 2;
     ctx.textAlign = "center";
+    ctx.textBaseline = "alphabetic";
     ctx.fillStyle = COLORS.goldLight;
     ctx.font = `700 11px ${sansFamily}`;
-    ctx.fillText("TOTAL", totCx, totY + 18);
+    ctx.fillText("TOTAL", totCx, totY + 17);
 
     const totStr = loc.totalAttendees.toLocaleString("en-IN");
     const fittedTot = fitSingleLineText(
@@ -653,7 +655,7 @@ export async function generateCollageImages(
     );
     ctx.fillStyle = COLORS.white;
     ctx.font = `800 ${fittedTot.fontSize}px ${sansFamily}`;
-    ctx.fillText(fittedTot.text, totCx, totY + 44);
+    ctx.fillText(fittedTot.text, totCx, totY + 43);
 
     // Male, Women, Youth columns following Total
     const demoMetrics = [
